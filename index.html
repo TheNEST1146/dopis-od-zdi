@@ -16,6 +16,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="fonts/CourierPrime.ttf" as="font" type="font/ttf" crossorigin>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js">
 <style>
 @font-face{font-family:Ruka;src:url(fonts/Whisper.ttf)}
 @font-face{font-family:Stroj;src:url(fonts/CourierPrime.ttf);font-display:block}
@@ -42,6 +43,8 @@ dialog{max-width:640px;max-height:84vh;background:#120a06;color:#eddcbc;border:0
 #sform{position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0}
 #name{font-size:16px}
 dialog::backdrop{background:#000b}
+.fail #msg{bottom:84px}
+.fail #snd{display:none}
 </style>
 </head>
 <body>
@@ -62,6 +65,16 @@ dialog::backdrop{background:#000b}
 </nav>
 <form id="sform" autocomplete="off"><input id="name" aria-label="Podpis" maxlength="18" spellcheck="false" autocapitalize="words" enterkeyhint="done" tabindex="-1"></form>
 <dialog id="dlg"><div id="dtext"></div><button id="dclose">Zavřít</button></dialog>
+<script>
+/* stažení všeho naráz s ukazatelem; scéna si pak soubory vezme z mezipaměti */
+(() => {
+  const F = {"scene.js": 70552, "secret.js": 4163, "fonts/CourierPrime.ttf": 71188, "fonts/SquarePeg.ttf": 130916, "fonts/Whisper.ttf": 134852, "tex/fotka.jpg": 276904, "tex/obalka.jpg": 495196, "tex/obalka_en.jpg": 495357, "tex/papir_c.jpg": 788603, "tex/papir_n.jpg": 1245872, "tex/stul_diff.jpg": 386306, "tex/stul_nor_gl.jpg": 94296, "tex/stul_rough.jpg": 345120, "model/bryle.json": 1045991, "model/pero.json": 717227, "model/svicen.json": 360283, "model/svicka.json": 1323643, "model/zapalovac.json": 1235515, "zvuk/krizek.mp3": 4746, "zvuk/otoceni.mp3": 8194, "zvuk/papir.mp3": 12112, "zvuk/podpis.mp3": 22300, "zvuk/polozeni.mp3": 9917, "zvuk/sirka.mp3": 53959, "zvuk/vitr.mp3": 240632}, m = document.getElementById('msg'); let all = 0, got = 0, en = location.hash === '#en'; try { en = en || (location.hash !== '#cs' && sessionStorage.getItem('jazyk') === 'en'); } catch {}
+  for (const f in F) if (!f.endsWith(en ? 'obalka.jpg' : 'obalka_en.jpg')) all += F[f]; else delete F[f];
+  const show = () => { if (!window.hotovo) m.textContent = (en ? 'Loading ' : 'Načítá se ') + Math.min(99, Math.round(got / all * 100)) + ' %'; }; show();
+  for (const f in F) fetch(f).then(async r => { const d = r.body.getReader(); for (;;) { const c = await d.read(); if (c.done) break; got += c.value.length; show(); } }).catch(() => {});
+  setTimeout(() => { if (!window.hotovo) m.textContent += en ? '. Slow connection, hang on.' : '. Pomalé připojení, vydrž.'; }, 25000);
+})();
+</script>
 <script type="module" src="scene.js"></script>
 </body>
 </html>

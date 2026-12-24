@@ -176,7 +176,17 @@ function tex(c, srgb) {
 }
 
 /* ---------- scéna ---------- */
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+function openText() {
+  const all = (PAGE1 + '\n' + PAGE2 + (openText.extra ? '\n' + openText.extra.trim().replace(/\n\s*\n/g, '\n') : '')).split('\n').filter(l => l[0] !== '~').map(l => l.replace(/^>/, '').replace(/\[\[.*\]\]/, tr('[začerněno]', '[blacked out]')).replace(/--.*?-- /g, '').replace(/\(\(|\)\)/g, ''));
+  $('dtext').replaceChildren(...all.map(t => { const p = document.createElement('p'); p.textContent = t; return p; })); $('dlg').showModal(); $('dlg').scrollTop = 0;
+}
+/* bez 3D grafiky zůstane aspoň text dopisu, ne černá stránka */
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch (e) {
+  window.hotovo = true; document.body.classList.add('fail'); $('textb').onclick = openText; $('dclose').onclick = () => $('dlg').close();
+  $('msg').textContent = tr('Prohlížeč nepustil 3D grafiku. Zapni hardwarovou akceleraci, zavři ostatní panely, nebo zkus jiný prohlížeč.', 'Your browser refused 3D graphics. Turn on hardware acceleration, close other tabs, or try another browser.'); throw e;
+}
+renderer.domElement.addEventListener('webglcontextlost', () => { document.body.classList.add('fail'); say(tr('Grafika spadla. Načti stránku znovu.', 'The graphics crashed. Reload the page.'), true); });
 document.body.prepend(renderer.domElement);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -437,7 +447,7 @@ $('sform').onsubmit = e => { e.preventDefault(); $('name').blur(); };
 $('name').onblur = async () => {
   const n = $('name').value.trim(); $('name').value = ''; zoomK = 1; pan.set(0, 0, 0); if (held) stand(); pero.bad = n; drawSign(); if (!n) return; let t;
   try { t = await unlock(n); } catch { pero.note = wrong[tries++ % wrong.length]; drawSign(); return; }
-  pero.bad = ''; pero.ok = n; pero.text = t; drawSign(); setTimeout(() => reveal(t), 900);
+  pero.bad = ''; pero.ok = n; pero.text = openText.extra = t; drawSign(); setTimeout(() => reveal(t), 900);
 };
 const copyStory = async () => { try { await navigator.clipboard.writeText(storyText()); say(tr('Opsáno. Vlož to, kam chceš.', 'Copied. Paste it wherever you like.')); } catch { $('dtext').textContent = storyText(); $('dlg').showModal(); } };
 $('copy').onclick = copyStory;
@@ -515,10 +525,7 @@ addEventListener('keydown', e => {
   if (!held || e.target === $('name')) { if (e.key === 'Escape') $('name').blur(); return; } if (e.key === 'Escape') put();
   const k = { ArrowLeft: [-.06, 0], ArrowRight: [.06, 0], ArrowUp: [0, .06], ArrowDown: [0, -.06] }[e.key]; if (k) { aim.x += k[0]; aim.y += k[1]; e.preventDefault(); }
 });
-function openText() {
-  const all = (PAGE1 + '\n' + PAGE2 + (pero.text ? '\n' + pero.text.trim().replace(/\n\s*\n/g, '\n') : '')).split('\n').filter(l => l[0] !== '~').map(l => l.replace(/^>/, '').replace(/\[\[.*\]\]/, tr('[začerněno]', '[blacked out]')).replace(/--.*?-- /g, '').replace(/\(\(|\)\)/g, ''));
-  $('dtext').replaceChildren(...all.map(t => { const p = document.createElement('p'); p.textContent = t; return p; })); $('dlg').showModal(); $('dlg').scrollTop = 0;
-};
+;
 $('textb').onclick = openText; $('dclose').onclick = () => $('dlg').close();
 
 /* ---------- snímek ---------- */
@@ -622,11 +629,11 @@ async function start() {
   ui(); ratio = Math.min(devicePixelRatio, innerWidth < 700 ? 1.6 : 2);
   composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
   bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .2, .55, 1.15); composer.addPass(new RenderPass(scene, cam)); composer.addPass(bloom); composer.addPass(new OutputPass());
-  cam.position.set(0, 8.4, 15); candle.position.copy(home); size(); prepare(); await sounds; ready = true; document.body.classList.add('ready');
+  cam.position.set(0, 8.4, 15); candle.position.copy(home); size(); prepare(); await sounds; ready = true; window.hotovo = true; document.body.classList.add('ready');
   let again = ''; try { again = sessionStorage.getItem('sviti'); } catch {}
   if (again) { match.stage = 'sviti'; } else say(tr('Ťukni a škrtni sirkou.', 'Tap to strike a match.'), true);
   requestAnimationFrame(frame);
   window.scena = { pero, ray: () => ray, put, match, strike, PLACE, zvuk: () => [ac && ac.state, Object.keys(buf).length, buf.sirka && lead(buf.sirka).toFixed(3)], rise, cam, extras, spots: () => { const o = {}; for (let y = 6; y < innerHeight; y += 12) for (let x = 6; x < innerWidth; x += 12) { const q = hit({ clientX: x, clientY: y }); if (q) (o[q.name] ||= []).push([x, y]); } for (const k in o) { const a = o[k], mx = a.reduce((t, p) => t + p[0], 0) / a.length, my = a.reduce((t, p) => t + p[1], 0) / a.length; o[k] = [...a.sort((p, q) => Math.hypot(p[0] - mx, p[1] - my) - Math.hypot(q[0] - mx, q[1] - my))[0], a.length]; } return o; },
     at: (u, v) => { const p = held.front.localToWorld(V((u / W - .5) * held.w, (.5 - v / H) * held.h, 0)).project(cam); return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]; }, flame: () => { const p = light.getWorldPosition(V(0, 0, 0)).project(cam); return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]; }, SY, side: () => side, story: storyText, boxAt: (i, j) => { const q = boxes.find(b => b[4] === i && b[5] === j), v = held.front.localToWorld(V(((q[0] + 60) / W - .5) * held.w, (.5 - (q[1] + 24) / H) * held.h, 0)).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }, light, held: () => held, pick: i => pick(typeof i === 'string' ? items.find(q => q.name === i) : items[i]), aim, setSide: v => { side = v; ui(); }, spin, setRatio: v => { ratio = v; size(); }, items };
 }
-start().catch(e => { console.error(e); document.body.classList.add('fail'); $('msg').textContent = tr('Scéna se nenačetla. Text dopisu je pod tlačítkem Jen text.', 'The scene did not load. The letter is under Text only.'); });
+start().catch(e => { window.hotovo = true; console.error(e); document.body.classList.add('fail'); $('msg').textContent = tr('Scéna se nenačetla. Text dopisu je pod tlačítkem Jen text.', 'The scene did not load. The letter is under Text only.'); });
