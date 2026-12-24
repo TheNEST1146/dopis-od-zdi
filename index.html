@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Dopis od zdi</title>
+<meta name="description" content="Prosinec 2008. Někdo ti píše z vesnice, kde podle úřadů nikdo nebydlí.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dopis od zdi">
+<meta property="og:description" content="Prosinec 2008. Někdo ti píše z vesnice, kde podle úřadů nikdo nebydlí.">
+<meta property="og:image" content="https://thenest1146.github.io/dopis-od-zdi/nahled.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#050302">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=overlays-content">
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/CourierPrime.ttf" as="font" type="font/ttf" crossorigin>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<style>
+@font-face{font-family:Ruka;src:url(fonts/Whisper.ttf)}
+@font-face{font-family:Stroj;src:url(fonts/CourierPrime.ttf);font-display:block}
+@font-face{font-family:Cenzor;src:url(fonts/SquarePeg.ttf)}
+html,body{margin:0;height:100%;overflow:hidden;background:#050302;color:#e8d3ae;font:17px/1.55 Stroj,'Courier New',monospace}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;opacity:0;transition:opacity 1.8s}
+.ready canvas{opacity:1}
+#msg{position:fixed;inset:auto 0 22px;margin:0;text-align:center;padding:0 20px;color:#fff;font-size:19px;line-height:1.4;text-shadow:-2px 0 #000,2px 0 #000,0 -2px #000,0 2px #000,-1px -1px #000,1px 1px #000,-1px 1px #000,1px -1px #000;pointer-events:none;transition:opacity .6s}
+#bar{position:fixed;inset:auto 0 14px;display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+button{font:inherit;font-size:16px;color:#e8d3ae;background:#0a0503b8;border:0;padding:10px 16px;min-height:44px;cursor:pointer}
+#lang{position:fixed;right:10px;top:8px;display:flex}
+#lang button{background:none;padding:10px;min-width:44px;line-height:0;opacity:.4}
+#lang button:hover,#lang button:focus-visible,#lang button[aria-pressed=true]{opacity:1}
+#lang svg{width:30px;height:20px;display:block}
+button:hover{background:#3a1b0dd0}
+/* tlačítka jsou jen pro klávesnici a odečítače, jinak se ovládá věcmi ve scéně */
+body:not(.fail) #bar:not(:focus-within),#lang:not(:focus-within){clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+button:focus-visible{outline:2px solid #ffb55c;outline-offset:2px}
+[hidden]{display:none!important}
+dialog{max-width:640px;max-height:84vh;background:#120a06;color:#eddcbc;border:0;padding:28px}
+#items{display:flex;justify-content:center;flex-wrap:wrap;gap:4px}
+#items button{background:#0a050370;padding:10px 13px}
+/* pole na podpis je mimo oči, písmena se kreslí na papír */
+#sform{position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0}
+#name{font-size:16px}
+dialog::backdrop{background:#000b}
+</style>
+</head>
+<body>
+<p id="msg" role="status"></p>
+<div id="lang" role="group" aria-label="Jazyk / Language">
+  <button id="l-cs" lang="cs" aria-label="Česky" title="Česky"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#fff" d="M0 0h60v20H0z"/><path fill="#d7141a" d="M0 20h60v20H0z"/><path fill="#11457e" d="M0 0l30 20L0 40z"/></svg></button>
+  <button id="l-en" lang="en" aria-label="English" title="English"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="M0 0l60 40M60 0L0 40"/><path stroke="#c8102e" stroke-width="3" d="M0 0l60 40M60 0L0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="8" d="M30 0v40M0 20h60"/></svg></button>
+</div>
+<nav id="bar">
+  <div id="items" role="group" aria-label="Co leží na stole"></div>
+  <button id="flip" hidden>Otočit</button>
+  <button id="side" hidden>Svíčku za papír</button>
+  <button id="sign" hidden>Podepsat</button>
+  <button id="copy" hidden>Opsat příběh</button>
+  <button id="put" hidden>Položit</button>
+  <button id="snd" aria-pressed="true">Zvuk</button>
+  <button id="textb">Jen text</button>
+</nav>
+<form id="sform" autocomplete="off"><input id="name" aria-label="Podpis" maxlength="18" spellcheck="false" autocapitalize="words" enterkeyhint="done" tabindex="-1"></form>
+<dialog id="dlg"><div id="dtext"></div><button id="dclose">Zavřít</button></dialog>
+<script type="module" src="scene.js"></script>
+</body>
+</html>
