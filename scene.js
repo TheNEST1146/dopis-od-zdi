@@ -55,7 +55,7 @@ A pak máme zeď. Betonovou, s vojákama. Za ní je Zóna. Stojí tam už pár l
 ~Kdo jsem, máš tu po kouskách. Jsou čtyři a u každýho je kroužek.
 Lidi tam stejně lezou. Dají se tam prej najít věci, co by vůbec neměly existovat, a ve městě za ně dávaj víc než za barák.`;
 const PAGE2 = EN ? `They are no heroes. There was a soldier, a mechanic from the collective farm, a medic, a thief and a hunter from near Ivankiv. One owed money, the militia was after another, a third lost his house in a fire with everything he had. One was paid to come and doesn't know by whom. And one is looking for his brother, who went over the wall in spring. He asks everybody. I'd rather not tell him I saw his brother in October.
-~1 candle, 2 reverse, 3 censor, 4 photo.
+~1 candle, 2 back of the letter, 3 blacked-out line, 4 photo.
 Even the fence, everyone got past it differently. Some rode in with a convoy, some paid smugglers, some bought a hole in the fence from a guy in a bar. And one simply woke up here.
 ~The post office knows the order. Nobody else has a date that doesn't exist.
 You won't get over the wall right away, forget it. First you have to make a living here, find a few people who won't leave you lying in a ditch, and work out --what-- who to trust. Nobody has managed that last one yet. Leave the rifle at home, it would get you as far as the first patrol.
@@ -63,7 +63,7 @@ Before you set out, get five things straight in your head: what you did for a li
 For the new year I wish you'd think it over. And if you won't, bring warm socks.
 ~Put it together and sign for me. Never out loud, and never whi((le)) anyone is looking.
 Don't mind the signature, it isn't my name anyway.` : `Žádný hrdinové to nejsou. Byl tu voják, mechanik z kolchozu, felčar, zloděj i lovec od Ivankova. Jeden dlužil, po druhým šla milice, třetímu shořel dům i se vším, co měl. Jednomu někdo zaplatil a on neví kdo. A jeden tu hledá bratra, co šel za zeď na jaře. Vyptává se každýho. Já mu radši neříkám, že jsem jeho bratra viděl v říjnu.
-~1 svíčka, 2 rub, 3 cenzor, 4 fotka.
+~1 svíčka, 2 rub dopisu, 3 začerněná věta, 4 fotka.
 Už přes plot se každej dostal jinak. Někdo se svezl s konvojem, někdo zaplatil pašerákům, někdo koupil díru v plotě od chlapa v hospodě. A jeden se tu prostě probudil.
 ~Pořadí ví pošta. Jediná tu má datum, který neexistuje.
 Za zeď se hned nedostaneš, na to zapomeň. Napřed se tu musíš uživit, najít si pár lidí, co tě nenechají ležet v příkopě, a zjistit, --kdo-- komu věřit. To poslední se ještě nikomu nepovedlo. Pušku nech doma, s tou bys došel akorát k první hlídce.
@@ -499,7 +499,7 @@ el.addEventListener('pointermove', e => {
   if (drag.mode === 'candle') aim.set(n.x + drag.ox, n.y + drag.oy);
   else if (drag.mode === 'paper') {
     if (zoomK > 1.15) { const u = 2 * Math.tan(cam.fov * Math.PI / 360) * dist(held) / innerHeight; pan.x = drag.px + dx * u; pan.y = drag.py - dy * u; }
-    else { spin.ty = drag.sy + dx / innerWidth * 4.2; spin.tx = clamp(drag.sx + dy / innerHeight * 1.6, -.8, .8); }
+    else { spin.ty = drag.sy + dx / Math.min(innerWidth, 900) * 4.2; spin.tx = clamp(drag.sx + dy / innerHeight * 1.6, -.8, .8); }
   }
 });
 function up(e) {
@@ -514,8 +514,11 @@ function up(e) {
       else if (f.object === held.front && held.name === 'protokol') { const b = boxes.find(q => X > q[0] && X < q[2] && Y > q[1] && Y < q[3]); if (b && b[4] < 0) pending = copyStory; else if (b) { pick5[b[4]] = b[5]; play('krizek', .7); drawForm(); ui(); } }
     }
   }
-  if (drag.mode === 'paper' && held && Math.round(spin.ty / Math.PI) !== Math.round(drag.sy / Math.PI)) play('otoceni', .7);
-  if (drag.mode === 'paper') { spin.ty = Math.round(spin.ty / Math.PI) * Math.PI; spin.tx = 0; }
+  if (drag.mode === 'paper') {
+    /* stačí krátké tažení, list se dotočí sám */
+    const from = Math.round(drag.sy / Math.PI), d = spin.ty - drag.sy, to = Math.abs(d) > .3 ? from + Math.sign(d) * Math.max(1, Math.round(Math.abs(d) / Math.PI)) : from;
+    if (held && to !== from) play('otoceni', .7); spin.ty = to * Math.PI; spin.tx = 0;
+  }
   drag = null;
 }
 el.addEventListener('pointerleave', () => { hov = null; }); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
